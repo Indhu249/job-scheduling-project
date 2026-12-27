@@ -1,14 +1,15 @@
 services:
-  mysql:
-    image: mysql:8.0
+  postgres:
+    image: postgres:16
+    container_name: job-scheduler-db
     environment:
-      MYSQL_DATABASE: job_scheduler
-      MYSQL_USER: scheduler
-      MYSQL_PASSWORD: scheduler_password
-      MYSQL_ROOT_PASSWORD: root_password
+      POSTGRES_DB: job_scheduler
+      POSTGRES_USER: scheduler
+      POSTGRES_PASSWORD: scheduler_password
     ports:
-      - "3306:3306"
+      - "5432:5432"
     volumes:
-      - mysql_data:/var/lib/mysql
+      - postgres_data:/var/lib/postgresql/data
+
 volumes:
-  mysql_data:
+  postgres_data:
