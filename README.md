@@ -64,13 +64,7 @@ Local database defaults:
 | Password | `scheduler_password` |
 | Port | `5432` |
 
-The local application defaults in `application.yml` use PostgreSQL username `postgres` and password `password`. To use the Docker Compose credentials instead, set these environment variables before starting the application:
-
-```bash
-DB_URL=jdbc:postgresql://localhost:5432/job_scheduler
-DB_USERNAME=scheduler
-DB_PASSWORD=scheduler_password
-```
+The local application defaults in `application.yml` match these Docker Compose credentials, so no additional database environment variables are needed for local development.
 
 ### 2. Start the application
 
@@ -192,8 +186,8 @@ The default credentials below are for local learning only. Deployed credentials 
 | `APP_ADMIN_USERNAME` | `admin` | ADMIN account name |
 | `APP_ADMIN_PASSWORD` | `change-me-admin` | ADMIN account password |
 | `DB_URL` | `jdbc:postgresql://localhost:5432/job_scheduler` | JDBC database URL |
-| `DB_USERNAME` | `postgres` | Database username |
-| `DB_PASSWORD` | `password` | Database password |
+| `DB_USERNAME` | `scheduler` | Database username |
+| `DB_PASSWORD` | `scheduler_password` | Database password |
 | `PORT` | `8080` | HTTP server port |
 | `SCHEDULER_POLL_INTERVAL_MS` | `5000` | Delay between scheduler checks |
 
