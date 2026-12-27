@@ -1,8 +1,8 @@
 # Job Scheduler
 
-A beginner-friendly job scheduling REST API built with **Java 17**, **Spring Boot 3.5.7**, **Spring Security**, **Spring Data JPA**, **PostgreSQL**, and **Swagger UI**.
+A beginner-friendly job scheduling REST API built with **Java 17**, **Spring Boot 3.5.7**, **Spring Security**, **Spring Data JPA**, **H2/PostgreSQL**, and **Swagger UI**.
 
-The application lets users create jobs, store them in a database, and execute them when their scheduled time arrives.
+The application lets authenticated users create jobs, store them in a database, and execute them when their scheduled time arrives.
 
 ## Features
 
@@ -13,6 +13,8 @@ The application lets users create jobs, store them in a database, and execute th
 - HTTP Basic authentication with BCrypt password hashing
 - Swagger UI for interactive API testing
 - Simple scheduled polling using Spring's `@Scheduled`
+- H2 in-memory database profile for quick local testing
+- PostgreSQL profile for persistent local or hosted database use
 
 The sample job execution updates the job status and last execution time. It does not send real emails, call webhooks, or perform external business actions.
 
@@ -23,10 +25,10 @@ The sample job execution updates the job status and last execution time. It does
 - Spring Web and Bean Validation
 - Spring Security (HTTP Basic)
 - Spring Data JPA / Hibernate
-- PostgreSQL
+- H2 (local testing)
+- PostgreSQL (persistent database option)
 - Springdoc OpenAPI / Swagger UI
 - Maven
-- Docker
 
 ## Application flow
 
@@ -37,42 +39,33 @@ The sample job execution updates the job status and last execution time. It does
 5. A scheduled task checks the database every few seconds.
 6. Due jobs are executed and their status is updated.
 
-## Run locally
+## Run locally (free H2 setup)
+
+You do not need Docker, PostgreSQL, Render, or a paid hosting plan for local API testing.
 
 ### Prerequisites
 
 - Java 17
 - Maven
-- Docker Desktop (to run PostgreSQL locally)
 
-### 1. Start PostgreSQL
+### 1. Download the project
 
-From the project root, run:
-
-```bash
-docker compose up -d
-```
-
-This starts PostgreSQL on port 5432 and creates the `job_scheduler` database.
-
-Local database defaults:
-
-| Setting | Value |
-|---|---|
-| Database | `job_scheduler` |
-| Username | `scheduler` |
-| Password | `scheduler_password` |
-| Port | `5432` |
-
-The local application defaults in `application.yml` match these Docker Compose credentials, so no additional database environment variables are needed for local development.
-
-### 2. Start the application
+Clone the repository and open its root folder:
 
 ```bash
-mvn spring-boot:run
+git clone https://github.com/Indhu249/job-scheduling-project.git
+cd job-scheduling-project
 ```
 
-The API runs at `http://localhost:8080`.
+### 2. Start the application with H2
+
+Run:
+
+```bash
+mvn spring-boot:run -Dspring-boot.run.profiles=h2
+```
+
+The H2 profile uses an in-memory database. Spring Boot creates the tables automatically when the application starts. The data is temporary and is cleared when the application stops.
 
 ### 3. Open Swagger UI
 
@@ -82,13 +75,49 @@ Open:
 http://localhost:8080/swagger-ui/index.html
 ```
 
-OpenAPI JSON is available at:
+OpenAPI JSON:
 
 ```text
 http://localhost:8080/v3/api-docs
 ```
 
-### 4. Stop PostgreSQL
+### 4. Sign in through Swagger
+
+Click **Authorize** and use either local account:
+
+| Role | Username | Password |
+|---|---|---|
+| USER | `user` | `change-me-user` |
+| ADMIN | `admin` | `change-me-admin` |
+
+These are learning-only defaults. Change them using the environment variables described below before exposing the application to other people.
+
+The USER can create, view, pause, resume, and manually run jobs. The ADMIN can do all USER actions and delete jobs.
+
+## Use PostgreSQL instead (optional)
+
+The default profile uses PostgreSQL. If you want persistent data, start a local PostgreSQL database using Docker Compose:
+
+```bash
+docker compose up -d
+```
+
+The local database defaults are:
+
+| Setting | Value |
+|---|---|
+| Database | `job_scheduler` |
+| Username | `scheduler` |
+| Password | `scheduler_password` |
+| Port | `5432` |
+
+Then start the application without the H2 profile:
+
+```bash
+mvn spring-boot:run
+```
+
+Stop PostgreSQL when finished:
 
 ```bash
 docker compose down
@@ -96,100 +125,23 @@ docker compose down
 
 Add `-v` only if you also want to delete the local database volume and its data.
 
-## Deploy to Render
+## Environment variables
 
-The repository includes a Dockerfile, PostgreSQL driver, and Render-compatible port configuration.
+You can override the local credentials and database settings without changing source code.
 
-### 1. Create a PostgreSQL database
-
-1. Sign in to [Render](https://dashboard.render.com/).
-2. Select **New + → PostgreSQL**.
-3. Create a database named `job-scheduler-db`.
-4. Choose a region and an available plan.
-5. After creation, copy the database's **Internal Hostname**, database name, username, and password from its connection details.
-
-Use the internal hostname when the web service and database are deployed in the same Render region.
-
-### 2. Create the web service
-
-1. Select **New + → Web Service**.
-2. Connect this GitHub repository: `Indhu249/job-scheduling-project`.
-3. Select the `main` branch.
-4. Choose **Docker** as the runtime.
-5. Set the Dockerfile path to `./Dockerfile`.
-6. Choose an available instance plan.
-7. Create the service.
-
-Render builds the Docker image and starts the Spring Boot application. The application listens on the port supplied through Render's `PORT` environment variable.
-
-### 3. Add environment variables
-
-In the Render web service, open **Environment** and add:
-
-| Key | Value |
-|---|---|
-| `DB_URL` | `jdbc:postgresql://<INTERNAL_HOST>:5432/<DATABASE_NAME>` |
-| `DB_USERNAME` | Your Render PostgreSQL username |
-| `DB_PASSWORD` | Your Render PostgreSQL password |
-| `APP_USER_USERNAME` | `user` (or your chosen username) |
-| `APP_USER_PASSWORD` | A strong password you choose |
-| `APP_ADMIN_USERNAME` | `admin` (or your chosen username) |
-| `APP_ADMIN_PASSWORD` | A different strong password you choose |
-| `SCHEDULER_POLL_INTERVAL_MS` | `5000` |
-
-Replace `<INTERNAL_HOST>` and `<DATABASE_NAME>` with the actual values shown in your Render database details. Do not include angle brackets in the saved value.
-
-Do not use the local example passwords in a deployed environment. Do not commit production credentials to GitHub.
-
-Save the variables and deploy/redeploy the service.
-
-### 4. Test with Swagger UI
-
-After the Render service reports **Live**, open:
-
-```text
-https://<YOUR-RENDER-SERVICE>.onrender.com/swagger-ui/index.html
-```
-
-OpenAPI JSON:
-
-```text
-https://<YOUR-RENDER-SERVICE>.onrender.com/v3/api-docs
-```
-
-Replace the hostname with the actual URL shown on your Render service page.
-
-In Swagger UI:
-
-1. Click **Authorize**.
-2. Enter the USER username and password to create, view, pause, resume, or manually run jobs.
-3. Use the ADMIN username and password to test the delete endpoint.
-4. Click an endpoint, select **Try it out**, enter the request data, and select **Execute**.
-
-Swagger UI and the OpenAPI document are public, but the job API endpoints remain protected by Spring Security.
-
-## Spring Security
-
-The application uses HTTP Basic authentication. Passwords are encoded with BCrypt.
-
-| Role | Permissions |
-|---|---|
-| USER | Create, view, pause, resume, and manually run jobs |
-| ADMIN | All USER permissions and delete jobs |
-
-The default credentials below are for local learning only. Deployed credentials must be set using Render environment variables.
-
-| Environment variable | Local default | Purpose |
+| Variable | Default | Purpose |
 |---|---|---|
 | `APP_USER_USERNAME` | `user` | USER account name |
 | `APP_USER_PASSWORD` | `change-me-user` | USER account password |
 | `APP_ADMIN_USERNAME` | `admin` | ADMIN account name |
 | `APP_ADMIN_PASSWORD` | `change-me-admin` | ADMIN account password |
-| `DB_URL` | `jdbc:postgresql://localhost:5432/job_scheduler` | JDBC database URL |
-| `DB_USERNAME` | `scheduler` | Database username |
-| `DB_PASSWORD` | `scheduler_password` | Database password |
+| `DB_URL` | `jdbc:postgresql://localhost:5432/job_scheduler` | PostgreSQL JDBC URL |
+| `DB_USERNAME` | `scheduler` | PostgreSQL username |
+| `DB_PASSWORD` | `scheduler_password` | PostgreSQL password |
 | `PORT` | `8080` | HTTP server port |
 | `SCHEDULER_POLL_INTERVAL_MS` | `5000` | Delay between scheduler checks |
+
+The H2 profile has its own in-memory connection settings in `application-h2.yml`. It does not require PostgreSQL environment variables.
 
 ## REST API
 
@@ -254,7 +206,8 @@ This version intentionally keeps the implementation simple:
 - Uses Spring's `@Scheduled` annotation and a database query.
 - Designed for one application instance. Multiple instances could pick up the same due job.
 - Job execution is a demonstration and does not perform real external work.
-- Uses `spring.jpa.hibernate.ddl-auto=update` for this learning project; a production system should use managed database migrations.
+- H2 is in-memory: its data is lost when the application stops.
+- Uses `spring.jpa.hibernate.ddl-auto=update` with PostgreSQL and `create-drop` with H2 for this learning project; a production system should use managed database migrations.
 
 ## Build and test
 
@@ -262,10 +215,4 @@ Run:
 
 ```bash
 mvn clean test
-```
-
-Build the Docker image locally (optional):
-
-```bash
-docker build -t job-scheduler .
 ```
