@@ -4,6 +4,15 @@ A beginner-friendly job scheduling REST API built with **Java 17**, **Spring Boo
 
 The application stores job records and login accounts in a relational database. Spring Security loads users and roles from that database and checks passwords using BCrypt.
 
+## Live demo
+
+- [Swagger UI](https://job-scheduling-project.onrender.com/swagger-ui/index.html)
+- [OpenAPI JSON](https://job-scheduling-project.onrender.com/v3/api-docs)
+
+The demo runs on the free Render plan with the Spring Boot `h2` profile (`SPRING_PROFILES_ACTIVE=h2`). After inactivity, the first request can take about a minute. Demo data can reset when the service restarts or redeploys.
+
+All `/api/**` endpoints require authentication. The credentials shown in the local setup section are for local development.
+
 ## Features
 
 - Create one-time and recurring jobs
